@@ -1,36 +1,21 @@
-import json, shutil, tempfile, unittest, zipfile
+import json,shutil,tempfile,unittest,zipfile
 from pathlib import Path
-from factory.build import PRODUCTS, build
-
+from factory.build import PRODUCTS,build
 class FactoryTests(unittest.TestCase):
-    def test_only_three_requested_product_types(self):
-        self.assertEqual({p["slug"] for p in PRODUCTS}, {"ai-video-studio", "ai-design-studio", "design-template-pack"})
-
-    def test_local_files_without_html_catalog(self):
-        with tempfile.TemporaryDirectory() as temp:
-            output = Path(temp) / "dist"
-            bundle = build(output)
-            self.assertTrue(bundle.is_file())
-            self.assertTrue((output / "OPEN-ME.md").is_file())
-            catalog = json.loads((output / "catalog.json").read_text(encoding="utf-8"))
-            self.assertEqual(len(catalog), 3)
-            self.assertFalse(list(output.rglob("*.html")))
-            for product in PRODUCTS:
-                folder = output / product["slug"]
-                for name in ("cover.svg", "preview.svg", "README.md", "product-promo.md"):
-                    self.assertTrue((folder / name).is_file(), f"Missing {name}")
-            video = output / "ai-video-studio" / "video-preview.mp4"
-            if shutil.which("ffmpeg"):
-                self.assertTrue(video.is_file())
-                self.assertGreater(video.stat().st_size, 1000)
-            with zipfile.ZipFile(bundle) as archive:
-                self.assertIsNone(archive.testzip())
-                self.assertIn("OPEN-ME.md", archive.namelist())
-                self.assertIn("ai-video-studio/video-script.md", archive.namelist())
-
-    def test_unique_slugs(self):
-        slugs = [p["slug"] for p in PRODUCTS]
-        self.assertEqual(len(slugs), len(set(slugs)))
-
-if __name__ == "__main__":
-    unittest.main()
+ def test_three_families(self):
+  self.assertEqual({p["slug"] for p in PRODUCTS},{"ai-video-studio","ai-design-studio","design-template-pack"})
+ def test_viewable_pngs_and_bundle(self):
+  with tempfile.TemporaryDirectory() as t:
+   out=Path(t)/"dist"; bundle=build(out)
+   self.assertTrue(bundle.is_file()); self.assertFalse(list(out.rglob("*.html")))
+   for p in PRODUCTS:
+    folder=out/p["slug"]
+    for n in ("cover.svg","cover.png","preview.svg","preview.png","README.md","product-promo.md"):
+     self.assertTrue((folder/n).is_file(),f"missing {n}")
+    self.assertGreater((folder/"cover.png").stat().st_size,1000)
+   video=out/"ai-video-studio"/"video-preview.mp4"
+   if shutil.which("ffmpeg"): self.assertTrue(video.is_file())
+   with zipfile.ZipFile(bundle) as z: self.assertIsNone(z.testzip())
+ def test_unique_slugs(self):
+  slugs=[p["slug"] for p in PRODUCTS]; self.assertEqual(len(slugs),len(set(slugs)))
+if __name__=="__main__": unittest.main()

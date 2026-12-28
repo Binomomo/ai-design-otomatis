@@ -1,64 +1,62 @@
 from __future__ import annotations
 import csv, html, json, shutil, subprocess, zipfile
 from pathlib import Path
+import cairosvg
 from factory.focused_catalog import FOCUSED_PRODUCTS
 from factory.packaging import create_preview_svg, create_promo_copy
 
-ROOT = Path(__file__).resolve().parents[1]
-DIST = ROOT / "dist"
-PRODUCTS = FOCUSED_PRODUCTS
+ROOT=Path(__file__).resolve().parents[1]
+DIST=ROOT/"dist"
+PRODUCTS=FOCUSED_PRODUCTS
 
-def write_csv(path: Path, rows: list[list[str]]) -> None:
-    with path.open("w", encoding="utf-8-sig", newline="") as handle:
-        csv.writer(handle).writerows(rows)
+def cover_svg(p):
+    title=html.escape(p["title"])
+    cat=html.escape(p["category"])
+    accent=p["accent"]
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="{accent}"/><stop offset="1" stop-color="#202b32"/></linearGradient></defs><rect width="1600" height="1000" fill="url(#g)"/><circle cx="1420" cy="120" r="300" fill="#fff" opacity=".08"/><rect x="85" y="75" width="1430" height="850" rx="48" fill="#fff"/><text x="155" y="205" font-family="Arial" font-size="28" font-weight="700" letter-spacing="7" fill="#75827c">{cat}</text><text x="155" y="365" font-family="Arial" font-size="76" font-weight="700" fill="#1f2d32">{title[:34]}</text><text x="155" y="440" font-family="Arial" font-size="30" fill="#62716c">A curated creative toolkit</text><rect x="155" y="545" width="370" height="230" rx="25" fill="{accent}"/><rect x="565" y="545" width="370" height="230" rx="25" fill="#e9eee9"/><rect x="975" y="545" width="370" height="230" rx="25" fill="#263b35"/><path d="M205 705l90-105 85 65 95-90" fill="none" stroke="#263b35" stroke-width="14" stroke-linecap="round"/><circle cx="750" cy="660" r="75" fill="#78958a"/><circle cx="750" cy="660" r="34" fill="#fff"/><path d="M1050 700l90-135 90 135z" fill="#d9b99e"/><text x="155" y="850" font-family="Arial" font-size="23" letter-spacing="3" fill="#75827c">EDITABLE ASSETS  •  VISUAL PREVIEWS  •  USAGE GUIDE</text></svg>'''
 
-def cover_svg(product: dict) -> str:
-    title = html.escape(product["title"])
-    category = html.escape(product["category"])
-    accent = product["accent"]
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760"><rect width="1200" height="760" rx="32" fill="{accent}"/><rect x="55" y="55" width="1090" height="650" rx="28" fill="#fff" opacity=".9"/><text x="110" y="150" font-family="Arial" font-size="24" letter-spacing="5" fill="#65716b">{category}</text><text x="110" y="285" font-family="Arial" font-size="62" font-weight="700" fill="#202b32">{title[:32]}</text><text x="110" y="360" font-family="Arial" font-size="29" fill="#64716f">Finished digital product pack</text><rect x="110" y="445" width="410" height="145" rx="18" fill="{accent}"/><rect x="565" y="445" width="520" height="145" rx="18" fill="#edf0ed"/><path d="M610 545l95-55 90 28 90-80 145 55" fill="none" stroke="#49645a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>'''
+def render_svgs(folder):
+    for source in folder.glob("*.svg"):
+        cairosvg.svg2png(url=str(source),write_to=str(source.with_suffix(".png")),output_width=1600)
 
-def render_video_preview(folder: Path) -> bool:
-    ffmpeg = shutil.which("ffmpeg")
-    if not ffmpeg:
-        return False
-    target = folder / "video-preview.mp4"
-    vf = "drawbox=x='(w-500)/2+100*sin(t*1.1)':y=310:w=500:h=500:color=0x78958a@0.85:t=fill,drawtext=text='MAKE YOUR IDEA CLEAR':fontcolor=white:fontsize=42:x=(w-text_w)/2:y=570,drawtext=text='AI SHORT VIDEO CONCEPT':fontcolor=0xe9c9a7:fontsize=25:x=(w-text_w)/2:y=650"
-    command = [ffmpeg, "-y", "-f", "lavfi", "-i", "color=c=0x20243a:s=720x1280:r=24:d=8", "-vf", vf, "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(target)]
-    subprocess.run(command, check=True, capture_output=True)
-    return target.is_file() and target.stat().st_size > 1000
+def render_video(folder):
+    ffmpeg=shutil.which("ffmpeg")
+    if not ffmpeg: return False
+    target=folder/"video-preview.mp4"
+    graph=("[0:v]drawbox=x='-250+mod(t*95,950)':y=270:w=420:h=420:color=0x78958a@.95:t=fill,drawtext=text='THINK BIGGER':fontcolor=white:fontsize=54:x=(w-text_w)/2:y=760,drawtext=text='IDEA / 01':fontcolor=0xe9c9a7:fontsize=26:x=(w-text_w)/2:y=850[v0];"
+    "[1:v]drawbox=x='150+120*sin(t*1.5)':y=350:w=420:h=420:color=0xe9c9a7@.95:t=fill,drawtext=text='DESIGN WITH PURPOSE':fontcolor=white:fontsize=43:x=(w-text_w)/2:y=760,drawtext=text='CREATE / 02':fontcolor=0xdce8e0:fontsize=26:x=(w-text_w)/2:y=850[v1];"
+    "[2:v]drawbox=x='150+100*cos(t*1.2)':y=340:w=420:h=420:color=0x78958a@.95:t=fill,drawtext=text='MAKE IT MATTER':fontcolor=white:fontsize=52:x=(w-text_w)/2:y=760,drawtext=text='PUBLISH / 03':fontcolor=0xe9c9a7:fontsize=26:x=(w-text_w)/2:y=850[v2];[v0][v1][v2]concat=n=3:v=1:a=0,format=yuv420p[outv]")
+    cmd=[ffmpeg,"-y","-f","lavfi","-i","color=c=0x20243a:s=720x1280:r=24:d=4","-f","lavfi","-i","color=c=0x263b35:s=720x1280:r=24:d=4","-f","lavfi","-i","color=c=0x293448:s=720x1280:r=24:d=4","-filter_complex",graph,"-map","[outv]","-an","-c:v","libx264","-preset","medium","-crf","19","-movflags","+faststart",str(target)]
+    try: subprocess.run(cmd,check=True,capture_output=True,timeout=180)
+    except (subprocess.CalledProcessError,subprocess.TimeoutExpired): return False
+    return target.is_file() and target.stat().st_size>5000
 
-def build(output: Path = DIST) -> Path:
-    if output.exists():
-        shutil.rmtree(output)
+def build(output= DIST):
+    if output.exists(): shutil.rmtree(output)
     output.mkdir(parents=True)
-    (output / "OPEN-ME.md").write_text("# DIGITAL PRODUCT FILES\n\nOpen the product folders in your file manager. Each folder contains cover.svg and preview.svg, plus the final source files and sales copy. SVG can be viewed or edited in a local vector/image app such as Inkscape. No HTML catalog or Chrome browser is required.\n", encoding="utf-8")
-    catalog = []
-    for product in PRODUCTS:
-        folder = output / product["slug"]
-        folder.mkdir()
-        (folder / "cover.svg").write_text(cover_svg(product), encoding="utf-8")
-        (folder / "preview.svg").write_text(create_preview_svg(product), encoding="utf-8")
-        (folder / "product-promo.md").write_text(create_promo_copy(product), encoding="utf-8")
-        (folder / "README.md").write_text(f"# {product['title']}\n\n{product['description']}\n\nOpen cover.svg and preview.svg to inspect artwork. Edit SVG in a vector editor. Check commercial rights before publication.\n", encoding="utf-8")
-        for filename, content in product["files"].items():
-            path = folder / filename
-            if filename.endswith(".csv"):
-                write_csv(path, content)
-            else:
-                path.write_text(content, encoding="utf-8")
-        if product["slug"] == "ai-video-studio":
-            rendered = render_video_preview(folder)
-            status = "MP4 motion preview included as video-preview.mp4." if rendered else "FFmpeg unavailable: MP4 preview not rendered. Install FFmpeg and rebuild."
-            (folder / "VIDEO-STATUS.md").write_text(status + " This is a motion-design sample, not AI-generated footage.\n", encoding="utf-8")
-        catalog.append({"slug": product["slug"], "title": product["title"], "category": product["category"], "files": sorted([*product["files"].keys(), "cover.svg", "preview.svg", "product-promo.md", "README.md"])})
-    (output / "catalog.json").write_text(json.dumps(catalog, indent=2), encoding="utf-8")
-    bundle = output / "digital-products-bundle.zip"
-    with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as archive:
-        for file in sorted(output.rglob("*")):
-            if file.is_file() and file != bundle:
-                archive.write(file, file.relative_to(output))
+    (output/"OPEN-ME.md").write_text("# YOUR DIGITAL PRODUCTS\n\nOpen PNG files in your normal image viewer. SVG files are editable originals. Open video-preview.mp4 in a video player. No browser or HTML catalog is needed.\n",encoding="utf-8")
+    catalog=[]
+    for p in PRODUCTS:
+        folder=output/p["slug"]; folder.mkdir()
+        (folder/"cover.svg").write_text(cover_svg(p),encoding="utf-8")
+        (folder/"preview.svg").write_text(create_preview_svg(p),encoding="utf-8")
+        (folder/"product-promo.md").write_text(create_promo_copy(p),encoding="utf-8")
+        (folder/"README.md").write_text(f"# {p['title']}\n\n{p['description']}\n\nOpen cover.png and preview.png to view. PNG files are viewable immediately; SVG files are editable source artwork. Customize with a vector editor and review commercial-use rights before selling.\n",encoding="utf-8")
+        for name,content in p["files"].items():
+            path=folder/name
+            if name.endswith(".csv"):
+                with path.open("w",encoding="utf-8-sig",newline="") as f: csv.writer(f).writerows(content)
+            else: path.write_text(content,encoding="utf-8")
+        render_svgs(folder)
+        if p["slug"]=="ai-video-studio":
+            ok=render_video(folder)
+            (folder/"VIDEO-STATUS.md").write_text(("12-second three-scene motion design MP4 included.\n" if ok else "MP4 rendering failed or FFmpeg unavailable.\n")+"This is a motion sample, not generated AI footage.\n",encoding="utf-8")
+        catalog.append({"slug":p["slug"],"title":p["title"],"category":p["category"],"files":sorted(x.name for x in folder.iterdir())})
+    (output/"catalog.json").write_text(json.dumps(catalog,indent=2),encoding="utf-8")
+    bundle=output/"digital-products-bundle.zip"
+    with zipfile.ZipFile(bundle,"w",zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(output.rglob("*")):
+            if f.is_file() and f!=bundle: z.write(f,f.relative_to(output))
     return bundle
 
-if __name__ == "__main__":
-    print(f"Created bundle: {build()}")
+if __name__=="__main__": print(f"Created bundle: {build()}")
