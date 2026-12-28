@@ -1,31 +1,30 @@
-# AI Digital Product Factory
+# Digital Product Studio
 
-An offline-first starter factory that creates original, editable digital-product starter packs with Python's standard library. No paid AI API, token, or third-party runtime dependency is required.
+An offline-first digital product generator. It creates **8 editable starter toolkits** across business, finance/productivity, creator marketing, education, creative branding, developer tools, and home organization.
 
-## What it creates
-- Personal budget planner (CSV + printable HTML)
-- Habit tracker (CSV + printable HTML)
-- Social media content calendar (CSV + guide)
-- Small-business client onboarding kit (checklist + questionnaire + guide)
-- Product listing copy and a catalog index
-- A ZIP bundle containing all products
+## Product range
+- Small Business Operations Dashboard
+- Personal Finance & Savings Planner
+- Creator Content Studio
+- Freelance Client Experience Kit
+- Study Smart Semester Planner
+- Brand & Social Launch Kit
+- Developer Project Launch Kit
+- Home & Life Organization Planner
 
-These are useful starter templates, not market-demand guarantees. Review, customize, proofread, and verify commercial rights before selling. The current version does not generate AI artwork or call an AI model; that would require a local model on your own computer or an external service.
+Each product includes relevant editable CSV and/or Markdown source files, a coordinated SVG cover, and a styled product preview page. The generated library includes a visual catalog, seller-listing drafts, a quality checklist, and a ZIP bundle.
 
-## Run locally
+## Build locally
 ```bash
-python -m factory.build
 python -m unittest discover -s tests -v
+python -m factory.build
 ```
-Generated files appear in `dist/`.
+Output is written to `dist/`. Open `dist/index.html` to browse the catalog.
 
-## Run on GitHub
-Open **Actions → Build digital products → Run workflow**. The workflow also runs on relevant pushes and uploads `digital-products-bundle` as a downloadable artifact.
+## GitHub Actions
+Go to **Actions → Build digital products → Run workflow**. A successful run uploads the `dist/` folder as the `digital-products-bundle` artifact.
 
-## Free-tier notes
-GitHub Actions has usage limits. This workflow is intentionally manual/on-push (no frequent schedule). Artifact storage and runtime are subject to GitHub plan limits. No marketplace publishing or PayPal payment integration is included: upload the reviewed ZIP to a seller platform yourself.
+## Important limitations
+This project generates structured starter products with Python's standard library. It does not use a paid AI service, generate original AI illustrations, upload products to marketplaces, or process PayPal payments. Marketplace publication and payment setup remain manual and depend on the seller platform and country eligibility. GitHub Actions and artifact storage are subject to GitHub plan limits.
 
-## Safety and quality
-- No API keys or secrets required.
-- Do not commit customer data, credentials, or copyrighted assets.
-- Review every generated listing and template before publication.
+These are product foundations, not guaranteed bestsellers or finished bespoke designs. Review every file, test spreadsheet formulas in your chosen app, replace examples, proofread, and verify all added assets' commercial licenses before listing. Do not market unimplemented features.
