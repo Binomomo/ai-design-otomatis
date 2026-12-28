@@ -49,6 +49,7 @@ PRODUCTS = [
 ]
 
 from factory.creative_catalog import EXTRA_PRODUCTS
+from factory.packaging import create_preview_svg, create_promo_copy
 
 PRODUCTS.extend(EXTRA_PRODUCTS)
 
@@ -85,6 +86,8 @@ def build(output: Path = DIST) -> Path:
         folder = output / product["slug"]
         folder.mkdir()
         (folder / "cover.svg").write_text(cover_svg(product), encoding="utf-8")
+        (folder / "preview.svg").write_text(create_preview_svg(product), encoding="utf-8")
+        (folder / "product-promo.md").write_text(create_promo_copy(product), encoding="utf-8")
         (folder / "index.html").write_text(product_page(product), encoding="utf-8")
         (folder / "README.md").write_text(f"# {product['title']}\n\n{product['description']}\n\nCategory: {product['category']}\n\nCustomize sample entries, verify formulas and dates, and proofread before publication. Check licenses for any assets you add.\n", encoding="utf-8")
         for filename, content in product["files"].items():
