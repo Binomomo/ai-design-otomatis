@@ -1,5 +1,4 @@
-name: Build digital products
-
+name: Build focused AI products
 on:
   workflow_dispatch:
   push:
@@ -9,18 +8,15 @@ on:
       - "tests/**"
       - ".github/workflows/build-products.yml"
       - "README.md"
-
 permissions:
   contents: read
-
 concurrency:
-  group: digital-product-build
+  group: focused-product-build
   cancel-in-progress: true
-
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -28,14 +24,18 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
       - name: Run automated tests
         run: python -m unittest discover -s tests -v
-      - name: Build product bundle
+      - name: Build product files
         run: python -m factory.build
-      - name: Upload product bundle
+      - name: Upload product files
         uses: actions/upload-artifact@v4
         with:
-          name: digital-products-bundle
+          name: focused-ai-products
           path: dist/
           if-no-files-found: error
           retention-days: 14
