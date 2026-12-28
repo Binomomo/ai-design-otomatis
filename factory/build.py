@@ -48,6 +48,10 @@ PRODUCTS = [
         "weekly-reset-guide.md":"# A gentle weekly reset\n\n1. Pick a realistic time window.\n2. Choose the three areas that would make the biggest difference.\n3. Prepare supplies before starting.\n4. Delegate tasks clearly where possible.\n5. Stop when the planned time ends; perfection is not the goal.\n"},"tags":["home planner","meal planner","household","organization"]},
 ]
 
+from factory.creative_catalog import EXTRA_PRODUCTS
+
+PRODUCTS.extend(EXTRA_PRODUCTS)
+
 def write_csv(path: Path, rows: list[list[str]]) -> None:
     with path.open("w", encoding="utf-8-sig", newline="") as handle:
         csv.writer(handle).writerows(rows)
