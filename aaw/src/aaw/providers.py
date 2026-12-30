@@ -51,8 +51,12 @@ def _post_json(url: str, headers: dict[str, str], payload: dict[str, Any]) -> di
             error = body.get("error", {}) if isinstance(body, dict) else {}
             if isinstance(error, dict):
                 raw = error.get("message") or error.get("code") or error.get("type") or ""
-                if isinstance(raw, str):
-                    detail = " " + " ".join(raw.split())[:240]
+            elif isinstance(error, str):
+                raw = error
+            else:
+                raw = body.get("message", "") if isinstance(body, dict) else ""
+            if isinstance(raw, str) and raw.strip():
+                detail = " " + " ".join(raw.split())[:240]
         except (UnicodeDecodeError, json.JSONDecodeError, OSError):
             pass
         if exc.code in (402, 429):
