@@ -1,0 +1,35 @@
+version: 1
+production:
+  daily_video_target_min: 5
+  daily_video_target_max: 10
+  initial_pilot_daily_target: 1
+  language: id-ID
+  timezone: Asia/Makassar
+  platforms:
+    - tiktok
+    - shopee
+  video:
+    aspect_ratio: "9:16"
+    width: 1080
+    height: 1920
+    duration_seconds_min: 15
+    duration_seconds_max: 30
+    container: mp4
+    video_codec: h264
+    audio_codec: aac
+    fps: 30
+  publishing:
+    mode: approved_api_or_manual_handoff
+    require_qa_pass: true
+    require_authorized_account: true
+    prevent_duplicate_posts: true
+    default_visibility: "platform_default_or_user_selected"
+  cost_controls:
+    max_retries_per_stage: 2
+    require_cost_estimate_before_batch: true
+    stop_batch_on_budget_limit: true
+  content_rules:
+    disclose_affiliate_relationship_when_required: true
+    disclose_synthetic_media_when_required: true
+    no_fake_reviews_or_testimonials: true
+    no_unverified_product_claims: true
