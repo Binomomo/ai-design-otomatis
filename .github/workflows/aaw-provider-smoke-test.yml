@@ -1,0 +1,35 @@
+name: AAW free-provider smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    if: github.ref == 'refs/heads/aaw-v1.0'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aaw
+    env:
+      AAW_GEMINI_API_KEY: ${{ secrets.AAW_GEMINI_API_KEY }}
+      AAW_GEMINI_MODEL: ${{ vars.AAW_GEMINI_MODEL }}
+      AAW_GEMINI_MODEL_TIER: ${{ vars.AAW_GEMINI_MODEL_TIER }}
+      AAW_GROQ_API_KEY: ${{ secrets.AAW_GROQ_API_KEY }}
+      AAW_GROQ_MODEL: ${{ vars.AAW_GROQ_MODEL }}
+      AAW_GROQ_MODEL_TIER: ${{ vars.AAW_GROQ_MODEL_TIER }}
+    steps:
+      - name: Checkout AAW branch
+        uses: actions/checkout@v4
+        with:
+          ref: aaw-v1.0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install AAW
+        run: python -m pip install .
+      - name: Test configured free AI providers
+        run: python scripts/provider_smoke_test.py
