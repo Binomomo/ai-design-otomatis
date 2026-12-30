@@ -34,3 +34,28 @@ jobs:
         run: python -m aaw.cli validate
       - name: Run tests
         run: python -m pytest -q
+
+      - name: Install FFmpeg for renderer smoke test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Render cinematic smoke-test video
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          # Write a tiny PPM fixture without adding binary assets to the repository.
+          width, height = 320, 480
+          pixels = bytes([235, 235, 235]) * (width * height)
+          Path("smoke-product.ppm").write_bytes(
+              f"P6\\n{width} {height}\\n255\\n".encode("ascii") + pixels
+          )
+          Path("smoke-manifest.json").write_text(json.dumps({
+              "scenes": [
+                  {"image": "smoke-product.ppm", "duration_seconds": 15,
+                   "text": "AAW CINEMATIC TEST"}
+              ]
+          }), encoding="utf-8")
+          PY
+          aaw cinematic --input smoke-manifest.json --output smoke-video.mp4
+          aaw qa --input smoke-video.mp4
