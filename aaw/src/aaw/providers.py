@@ -47,7 +47,11 @@ def _post_json(url: str, headers: dict[str, str], payload: dict[str, Any]) -> di
         # URLs, or credentials. Keep the message short and bounded.
         detail = ""
         try:
-            body = json.loads(exc.read().decode("utf-8"))
+            response_body = exc.read().decode("utf-8", errors="replace")
+            try:
+                body = json.loads(response_body)
+            except json.JSONDecodeError:
+                body = None
             error = body.get("error", {}) if isinstance(body, dict) else {}
             if isinstance(error, dict):
                 raw = error.get("message") or error.get("code") or error.get("type") or ""
@@ -55,9 +59,12 @@ def _post_json(url: str, headers: dict[str, str], payload: dict[str, Any]) -> di
                 raw = error
             else:
                 raw = body.get("message", "") if isinstance(body, dict) else ""
+            if not isinstance(raw, str) or not raw.strip():
+                # Some gateways return plain text or HTML instead of JSON.
+                raw = response_body
             if isinstance(raw, str) and raw.strip():
                 detail = " " + " ".join(raw.split())[:240]
-        except (UnicodeDecodeError, json.JSONDecodeError, OSError):
+        except OSError:
             pass
         if exc.code in (402, 429):
             raise ProviderQuotaExceeded(
