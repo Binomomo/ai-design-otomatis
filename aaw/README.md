@@ -141,3 +141,42 @@ QA checks file readability, 15-30 second duration, 1080x1920 resolution, H.264,
 30 fps, and optionally an audio stream. A failed report exits with a non-zero code.
 A passed report still sets `human_review_required=true`: this is technical validation,
 not semantic, visual, copyright, product-claim, or platform-policy approval.
+
+
+## Local voice-over generator (free, offline)
+
+The voice-over module uses the local eSpeak NG command-line engine. It does not call
+Gemini, Groq, OpenRouter, or any cloud TTS API, and it consumes **zero AI tokens**.
+Install eSpeak NG on your computer and ensure `espeak-ng` is on PATH. The module
+also recognizes the `espeak` executable when eSpeak NG is unavailable; voice
+availability depends on the installed engine.
+
+Generate narration directly from a plain-text script:
+
+```bash
+python -m aaw.cli voiceover --input voiceover.txt --output assets/voiceover.wav
+```
+
+Or extract the top-level `voiceover` field from the Content Factory JSON output:
+
+```bash
+python -m aaw.cli voiceover --input content.json --output assets/voiceover.wav --voice id
+```
+
+Optional controls: `--voice id`, `--speed 165` (80-450 words/minute), and
+`--pitch 50` (0-99). The output is WAV and can be passed to the video renderer
+through the render manifest's `audio` field. Example:
+
+```json
+{
+  "scenes": [
+    {"image": "assets/front.jpg", "duration_seconds": 8, "text": "Tampilan depan"},
+    {"image": "assets/detail.jpg", "duration_seconds": 8, "text": "Detail produk"}
+  ],
+  "audio": "assets/voiceover.wav"
+}
+```
+
+This is a basic synthetic voice, not a studio-quality voice clone. Listen to the
+result and review Indonesian pronunciation, names, numbers, pacing, and factual
+claims before publishing. No voice cloning or impersonation is performed.
