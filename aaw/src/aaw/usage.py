@@ -81,23 +81,25 @@ class TokenLedger:
             raise ValueError("token counts cannot be negative")
         total = input_tokens + output_tokens
         now = datetime.now(self.timezone).isoformat()
+        over_limit = False
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT day,provider,model,reserved_tokens FROM reservations WHERE id=?",
+            row = db.execute("SELECT day,provider,model FROM reservations WHERE id=?",
                              (reservation_id,)).fetchone()
             if row is None:
                 raise KeyError("Unknown or already settled reservation")
-            day, provider, model, reserved = row
+            day, provider, model = row
             used = db.execute("SELECT COALESCE(SUM(total_tokens),0) FROM usage WHERE day=?",
                               (day,)).fetchone()[0]
             db.execute("DELETE FROM reservations WHERE id=?", (reservation_id,))
             db.execute("INSERT INTO usage VALUES (?,?,?,?,?,?,?,?)",
                        (uuid.uuid4().hex, day, provider, model, input_tokens,
                         output_tokens, total, now))
-            if used + total > self.daily_limit:
-                raise BudgetExceeded(
-                    "Actual provider usage exceeded the reservation and daily limit; further requests are blocked."
-                )
+            over_limit = used + total > self.daily_limit
+        if over_limit:
+            raise BudgetExceeded(
+                "Actual provider usage exceeded the reservation and daily limit; usage was recorded and further work must stop."
+            )
         return total
 
     def cancel(self, reservation_id: str) -> None:
