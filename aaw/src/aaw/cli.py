@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 from aaw.content import generate_content, load_product
-from aaw.render import load_manifest, render_video
+from aaw.render import load_manifest, render_video\nfrom aaw.qa import run_qa
 from aaw.usage import TokenLedger
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,10 +51,10 @@ def validate() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="AAW affiliate content factory")
-    parser.add_argument("command", choices=["validate", "usage", "content", "render"])
+    parser.add_argument("command", choices=["validate", "usage", "content", "render", "qa"])
     parser.add_argument("--input", help="Input JSON path")
     parser.add_argument("--provider", choices=["gemini", "groq", "openrouter"], default="gemini")
-    parser.add_argument("--output", help="Output JSON or MP4 path")
+    parser.add_argument("--output", help="Output JSON or MP4 path")\n    parser.add_argument("--require-audio", action="store_true", help="Fail QA if audio is missing")
     args = parser.parse_args()
     if args.command == "validate":
         validate()
@@ -72,7 +72,7 @@ def main() -> None:
                           "duration_seconds": manifest["_total_duration"],
                           "resolution": "1080x1920",
                           "audio_included": bool(manifest.get("_resolved_audio"))}, indent=2))
-    elif args.command == "content":
+    elif args.command == "qa":\n        if not args.input:\n            parser.error("qa requires --input video.mp4")\n        report = run_qa(args.input, require_audio=args.require_audio)\n        print(json.dumps(report, indent=2))\n        if report["status"] != "passed":\n            raise SystemExit(1)\n    elif args.command == "content":
         if not args.input:
             parser.error("content requires --input")
         config = load_yaml(ROOT / "config" / "pipeline.yaml")["production"]["ai_budget"]
