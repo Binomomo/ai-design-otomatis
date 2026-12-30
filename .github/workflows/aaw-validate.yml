@@ -1,0 +1,36 @@
+name: AAW configuration validation
+
+on:
+  push:
+    branches: [aaw-v1.0]
+    paths:
+      - "aaw/**"
+      - ".github/workflows/aaw-validate.yml"
+  pull_request:
+    paths:
+      - "aaw/**"
+      - ".github/workflows/aaw-validate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aaw
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Validate worker configuration
+        run: python -m aaw.cli validate
+      - name: Run tests
+        run: python -m pytest -q
