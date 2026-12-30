@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def load_yaml(path: Path) -> dict:
+    with path.open("r", encoding="utf-8") as stream:
+        data = yaml.safe_load(stream)
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} must contain a YAML mapping")
+    return data
+
+
+def validate() -> None:
+    agents = load_yaml(ROOT / "config" / "agents.yaml")
+    pipeline = load_yaml(ROOT / "config" / "pipeline.yaml")
+
+    workers = agents.get("workers", {})
+    expected = {
+        "research_agent",
+        "product_analyst",
+        "copywriter_agent",
+        "visual_agent",
+        "video_agent",
+        "qa_agent",
+        "publisher_agent",
+        "analytics_agent",
+    }
+    missing = expected - set(workers)
+    if missing:
+        raise ValueError(f"Missing worker definitions: {', '.join(sorted(missing))}")
+
+    production = pipeline.get("production", {})
+    if production.get("daily_video_target_min", 0) < 1:
+        raise ValueError("daily_video_target_min must be positive")
+    if production.get("daily_video_target_max", 0) < production["daily_video_target_min"]:
+        raise ValueError("daily_video_target_max must be >= daily_video_target_min")
+
+    video = production.get("video", {})
+    if video.get("width") != 1080 or video.get("height") != 1920:
+        raise ValueError("Expected vertical 1080x1920 output")
+    if not {"tiktok", "shopee"}.issubset(set(production.get("platforms", []))):
+        raise ValueError("Both TikTok and Shopee must be configured")
+
+    print(f"AAW config valid: {len(expected)} workers; niche={agents.get('niche')}; "
+          f"daily_target={production['daily_video_target_min']}-{production['daily_video_target_max']}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="AAW maintenance commands")
+    parser.add_argument("command", choices=["validate"])
+    args = parser.parse_args()
+    if args.command == "validate":
+        validate()
+
+
+if __name__ == "__main__":
+    main()
