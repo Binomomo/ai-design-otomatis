@@ -180,3 +180,32 @@ through the render manifest's `audio` field. Example:
 This is a basic synthetic voice, not a studio-quality voice clone. Listen to the
 result and review Indonesian pronunciation, names, numbers, pacing, and factual
 claims before publishing. No voice cloning or impersonation is performed.
+
+## One-command local production pipeline
+
+After Content Factory has produced `content.json`, prepare a render manifest that maps
+each storyboard scene to an image file you own or are licensed to use. Scene durations
+must total 15-30 seconds. Example:
+
+```json
+{
+  "scenes": [
+    {"image": "assets/front.jpg", "duration_seconds": 8, "text": "Tampilan depan"},
+    {"image": "assets/detail.jpg", "duration_seconds": 7, "text": "Detail produk"},
+    {"image": "assets/strap.jpg", "duration_seconds": 5, "text": "Tali dapat diatur"}
+  ]
+}
+```
+
+Run the complete local sequence with one command:
+
+```bash
+python -m aaw.cli produce --input content.json --manifest render-manifest.json --output output.mp4
+```
+
+The command extracts the Content Factory narration, generates a local WAV with eSpeak,
+renders the MP4 with FFmpeg, then runs FFprobe QA with audio required. The WAV is saved
+beside the MP4 as `output.voiceover.wav`. It uses no AI provider and consumes zero AI
+tokens. A failed technical QA exits non-zero and is not marked complete. A passed QA
+still requires human review of image relevance, pronunciation, product facts, rights,
+and platform rules. Install eSpeak NG and FFmpeg/FFprobe locally before running.
