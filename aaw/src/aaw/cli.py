@@ -6,7 +6,8 @@ from pathlib import Path
 
 import yaml
 
-from aaw.content import generate_content, load_product\nfrom aaw.render import load_manifest, render_video
+from aaw.content import generate_content, load_product
+from aaw.render import load_manifest, render_video
 from aaw.usage import TokenLedger
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,19 +52,27 @@ def validate() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="AAW affiliate content factory")
     parser.add_argument("command", choices=["validate", "usage", "content", "render"])
-    parser.add_argument("--input", help="Path to verified product-facts JSON")
+    parser.add_argument("--input", help="Input JSON path")
     parser.add_argument("--provider", choices=["gemini", "groq", "openrouter"], default="gemini")
-    parser.add_argument("--output", help="Output JSON path (default: stdout)")
+    parser.add_argument("--output", help="Output JSON or MP4 path")
     args = parser.parse_args()
     if args.command == "validate":
         validate()
     elif args.command == "usage":
-        config = load_yaml(ROOT / "config" / "pipeline.yaml")["production"]
-        budget = config["ai_budget"]
-        ledger = TokenLedger(ROOT / budget["usage_database"],
-                             budget["daily_token_limit"], budget["timezone"])
+        config = load_yaml(ROOT / "config" / "pipeline.yaml")["production"]["ai_budget"]
+        ledger = TokenLedger(ROOT / config["usage_database"],
+                             config["daily_token_limit"], config["timezone"])
         print(json.dumps(ledger.report(), indent=2))
-    elif args.command == "render":\n        if not args.input or not args.output:\n            parser.error("render requires --input render-manifest.json and --output video.mp4")\n        manifest = load_manifest(args.input)\n        output = render_video(manifest, args.output)\n        print(json.dumps({"status": "rendered", "video": str(output),\n                          "duration_seconds": manifest["_total_duration"],\n                          "resolution": "1080x1920", "audio_included": bool(manifest.get("_resolved_audio"))}, indent=2))\n    elif args.command == "content":
+    elif args.command == "render":
+        if not args.input or not args.output:
+            parser.error("render requires --input render-manifest.json and --output video.mp4")
+        manifest = load_manifest(args.input)
+        output = render_video(manifest, args.output)
+        print(json.dumps({"status": "rendered", "video": str(output),
+                          "duration_seconds": manifest["_total_duration"],
+                          "resolution": "1080x1920",
+                          "audio_included": bool(manifest.get("_resolved_audio"))}, indent=2))
+    elif args.command == "content":
         if not args.input:
             parser.error("content requires --input")
         config = load_yaml(ROOT / "config" / "pipeline.yaml")["production"]["ai_budget"]
