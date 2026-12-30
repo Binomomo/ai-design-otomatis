@@ -10,6 +10,7 @@ from aaw.content import generate_content, load_product
 from aaw.render import load_manifest, render_video
 from aaw.qa import run_qa
 from aaw.usage import TokenLedger
+from aaw.voiceover import generate_voiceover, load_script
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -52,11 +53,14 @@ def validate() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="AAW affiliate content factory")
-    parser.add_argument("command", choices=["validate", "usage", "content", "render", "qa"])
+    parser.add_argument("command", choices=["validate", "usage", "content", "render", "qa", "voiceover"])
     parser.add_argument("--input", help="Input JSON path")
     parser.add_argument("--provider", choices=["gemini", "groq", "openrouter"], default="gemini")
     parser.add_argument("--output", help="Output JSON or MP4 path")
     parser.add_argument("--require-audio", action="store_true", help="Fail QA if audio is missing")
+    parser.add_argument("--voice", default="id", help="eSpeak voice identifier (default: id)")
+    parser.add_argument("--speed", type=int, default=165, help="Voice speed in words per minute")
+    parser.add_argument("--pitch", type=int, default=50, help="Voice pitch from 0 to 99")
     args = parser.parse_args()
     if args.command == "validate":
         validate()
@@ -81,6 +85,14 @@ def main() -> None:
         print(json.dumps(report, indent=2))
         if report["status"] != "passed":
             raise SystemExit(1)
+    elif args.command == "voiceover":
+        if not args.input or not args.output:
+            parser.error("voiceover requires --input script.txt or content.json and --output voice.wav")
+        script = load_script(args.input)
+        output = generate_voiceover(script, args.output, voice=args.voice,
+                                    speed=args.speed, pitch=args.pitch)
+        print(json.dumps({"status": "generated", "audio": str(output),
+                          "format": "wav", "engine": "local-espeak"} , indent=2))
     elif args.command == "content":
         if not args.input:
             parser.error("content requires --input")
