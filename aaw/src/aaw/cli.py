@@ -81,6 +81,13 @@ def main() -> None:
                           "duration_seconds": manifest["_total_duration"],
                           "resolution": "1080x1920",
                           "audio_included": bool(manifest.get("_resolved_audio"))}, indent=2))
+    elif args.command == "cinematic":
+        if not args.input or not args.output:
+            parser.error("cinematic requires --input render-manifest.json and --output video.mp4")
+        output, duration = render_cinematic_from_file(args.input, args.output)
+        print(json.dumps({"status": "rendered", "video": str(output),
+                          "duration_seconds": duration, "resolution": "1080x1920",
+                          "renderer": "cinematic"}, indent=2))
     elif args.command == "qa":
         if not args.input:
             parser.error("qa requires --input video.mp4")
@@ -95,7 +102,7 @@ def main() -> None:
         output = generate_voiceover(script, args.output, voice=args.voice,
                                     speed=args.speed, pitch=args.pitch)
         print(json.dumps({"status": "generated", "audio": str(output),
-                          "format": "wav", "engine": "local-espeak"} , indent=2))
+                          "format": "wav", "engine": "local-espeak"}, indent=2))
     elif args.command == "produce":
         if not args.input or not args.manifest or not args.output:
             parser.error("produce requires --input content.json --manifest render-manifest.json --output video.mp4")
