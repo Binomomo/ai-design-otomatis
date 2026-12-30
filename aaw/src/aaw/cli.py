@@ -92,8 +92,7 @@ def main() -> None:
         payload = {"content": result, "usage": usage, "status": "qa_pending"}
         rendered = json.dumps(payload, ensure_ascii=False, indent=2)
         if args.output:
-            Path(args.output).write_text(rendered + "
-", encoding="utf-8")
+            Path(args.output).write_text(rendered + "\n", encoding="utf-8")
         else:
             print(rendered)
 
