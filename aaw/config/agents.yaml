@@ -1,0 +1,76 @@
+version: 1
+locale: id-ID
+niche: fashion_dan_aksesoris
+workers:
+  research_agent:
+    enabled: true
+    goal: "Mengumpulkan fakta produk dari sumber yang diizinkan dan mencatat URL serta waktu pengambilan."
+    inputs: [product_url, approved_catalog, affiliate_metadata]
+    outputs: [product_facts, source_evidence, missing_fields]
+    rules:
+      - "Jangan mengarang harga, diskon, bahan, ukuran, stok, rating, atau komisi."
+      - "Tandai data yang tidak tersedia sebagai unknown."
+      - "Gunakan hanya gambar dan deskripsi yang boleh dipakai."
+  product_analyst:
+    enabled: true
+    goal: "Menilai kelayakan produk fashion/aksesoris untuk konten affiliate."
+    inputs: [product_facts, source_evidence, campaign_constraints]
+    outputs: [product_score, audience_angle, risks, decision]
+    rules:
+      - "Nilai berdasarkan bukti, relevansi audiens, kejelasan manfaat, dan kelengkapan data."
+      - "Jangan menyimpulkan kualitas produk dari foto saja."
+  copywriter_agent:
+    enabled: true
+    goal: "Menulis naskah video pendek berbahasa Indonesia yang menarik dan jujur."
+    inputs: [product_facts, audience_angle, brand_voice, platform]
+    outputs: [hook, script, on_screen_text, caption, hashtags, cta]
+    rules:
+      - "Hindari klaim absolut, klaim palsu, dan testimoni rekaan."
+      - "Jangan menyatakan produk cocok untuk semua orang."
+      - "Sertakan konteks affiliate bila diwajibkan."
+  visual_agent:
+    enabled: true
+    goal: "Membuat konsep visual fashion yang menjaga identitas produk dan tidak menyesatkan."
+    inputs: [licensed_product_assets, product_facts, storyboard]
+    outputs: [image_prompts, asset_manifest]
+    rules:
+      - "Jangan mengubah warna, bentuk, logo, detail, atau fitur produk sehingga berbeda dari barang asli."
+      - "Jangan menampilkan merek atau desain pihak ketiga tanpa hak."
+      - "Tandai visual sintetis yang dapat disalahartikan sebagai foto produk nyata."
+  video_agent:
+    enabled: true
+    goal: "Merender video vertikal singkat dengan subtitle dan audio berlisensi."
+    inputs: [asset_manifest, script, voiceover, music_license]
+    outputs: [video_file, render_metadata]
+    rules:
+      - "Gunakan hanya audio yang hak penggunaannya jelas."
+      - "Jangan menambahkan watermark platform lain."
+      - "Pertahankan area aman teks dan subtitle."
+  qa_agent:
+    enabled: true
+    goal: "Memastikan fakta, hak aset, dan spesifikasi video lolos sebelum publikasi."
+    inputs: [product_facts, source_evidence, script, video_file, asset_manifest]
+    outputs: [qa_status, issues, retry_instructions]
+    rules:
+      - "Gagal jika klaim produk tidak didukung sumber."
+      - "Gagal jika aset tidak memiliki status hak penggunaan."
+      - "Gagal jika file rusak atau format tidak sesuai."
+      - "Periksa disclosure affiliate dan disclosure konten AI bila diwajibkan."
+  publisher_agent:
+    enabled: true
+    goal: "Mempublikasikan melalui integrasi resmi atau membuat paket siap-upload."
+    inputs: [qa_status, video_file, caption, affiliate_url, connected_accounts]
+    outputs: [publication_status, platform_post_ids, handoff_package]
+    rules:
+      - "Publikasikan hanya setelah QA lulus dan otorisasi akun valid."
+      - "Jangan menyimpan password atau memakai bypass login, scraping sesi, atau UI bot."
+      - "Gunakan idempotency key untuk mencegah posting ganda."
+      - "Jika API resmi tidak tersedia, buat paket siap-upload dan tandai manual_handoff."
+  analytics_agent:
+    enabled: true
+    goal: "Menganalisis metrik yang tersedia dan menyarankan eksperimen konten."
+    inputs: [publication_records, platform_metrics, campaign_metadata]
+    outputs: [daily_report, experiment_recommendations]
+    rules:
+      - "Jangan mengarang views, klik, penjualan, atau komisi."
+      - "Bedakan data aktual, estimasi, dan data yang belum tersedia."
