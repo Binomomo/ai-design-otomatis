@@ -1,7 +1,12 @@
 name: AAW free-provider smoke test
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [aaw-v1.0]
+    paths:
+      - ".github/workflows/aaw-provider-smoke-test.yml"
+      - "aaw/scripts/provider_smoke_test.py"
+      - "aaw/src/aaw/providers.py"
 
 permissions:
   contents: read
