@@ -43,12 +43,27 @@ def _post_json(url: str, headers: dict[str, str], payload: dict[str, Any]) -> di
         with urllib.request.urlopen(request, timeout=60) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        # Never print request headers or credentials.
-        if exc.code in (402, 403, 429):
+        # Read only structured provider diagnostics; never log request headers,
+        # URLs, or credentials. Keep the message short and bounded.
+        detail = ""
+        try:
+            body = json.loads(exc.read().decode("utf-8"))
+            error = body.get("error", {}) if isinstance(body, dict) else {}
+            if isinstance(error, dict):
+                raw = error.get("message") or error.get("code") or error.get("type") or ""
+                if isinstance(raw, str):
+                    detail = " " + " ".join(raw.split())[:240]
+        except (UnicodeDecodeError, json.JSONDecodeError, OSError):
+            pass
+        if exc.code in (402, 429):
             raise ProviderQuotaExceeded(
-                f"Provider rejected request with HTTP {exc.code}; no paid fallback will be attempted."
+                f"Provider quota/billing restriction HTTP {exc.code}.{detail} No paid fallback will be attempted."
             ) from None
-        raise ProviderRequestError(f"Provider request failed with HTTP {exc.code}.") from None
+        if exc.code == 403:
+            raise ProviderRequestError(
+                f"Provider access denied HTTP 403.{detail} Check API key, project/org access, and model permissions."
+            ) from None
+        raise ProviderRequestError(f"Provider request failed with HTTP {exc.code}.{detail}") from None
     except urllib.error.URLError as exc:
         raise ProviderRequestError(f"Provider connection failed: {exc.reason}") from None
     except (UnicodeDecodeError, json.JSONDecodeError):
