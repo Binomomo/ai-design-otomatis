@@ -22,12 +22,12 @@ def load_manifest(path: str | Path) -> dict[str, Any]:
             raise ValueError(f"Scene {index} must be an object.")
         image = scene.get("image")
         seconds = scene.get("duration_seconds")
-        text = scene.get("text", "")
+        overlay = scene.get("text", "")
         if not isinstance(image, str) or not image.strip():
             raise ValueError(f"Scene {index} requires an image path.")
         if not isinstance(seconds, (int, float)) or isinstance(seconds, bool) or seconds <= 0:
             raise ValueError(f"Scene {index} duration_seconds must be positive.")
-        if not isinstance(text, str):
+        if not isinstance(overlay, str):
             raise ValueError(f"Scene {index} text must be a string.")
         asset = (manifest_path.parent / image).resolve()
         if not asset.is_file():
@@ -53,7 +53,6 @@ def render_video(manifest: dict[str, Any], output: str | Path,
     executable = shutil.which(ffmpeg_bin)
     if not executable:
         raise RuntimeError("FFmpeg was not found. Install FFmpeg locally and retry.")
-    scenes = manifest["scenes"]
     output_path = Path(output).resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     temp_dir = output_path.parent / (output_path.stem + "_render_tmp")
@@ -61,13 +60,20 @@ def render_video(manifest: dict[str, Any], output: str | Path,
     concat_file = temp_dir / "concat.txt"
     segment_paths: list[Path] = []
     try:
-        for index, scene in enumerate(scenes):
+        for index, scene in enumerate(manifest["scenes"]):
             segment = temp_dir / f"scene_{index:02d}.mp4"
+            text_file = temp_dir / f"scene_{index:02d}.txt"
+            overlay = scene.get("text", "")
+            text_file.write_text(overlay, encoding="utf-8")
+            video_filter = ("scale=1080:1920:force_original_aspect_ratio=increase,"
+                            "crop=1080:1920,setsar=1,fps=30,format=yuv420p")
+            if overlay.strip():
+                video_filter += (f",drawtext=textfile='{text_file.as_posix()}':"
+                                 "fontcolor=white:fontsize=54:box=1:boxcolor=black@0.55:"
+                                 "boxborderw=24:x=(w-text_w)/2:y=h*0.78")
             command = [
                 executable, "-y", "-loop", "1", "-i", scene["_resolved_image"],
-                "-t", str(scene["duration_seconds"]),
-                "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,"
-                       "crop=1080:1920,setsar=1,fps=30,format=yuv420p",
+                "-t", str(scene["duration_seconds"]), "-vf", video_filter,
                 "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
                 str(segment),
             ]
@@ -81,9 +87,8 @@ def render_video(manifest: dict[str, Any], output: str | Path,
                        check=True, capture_output=True, text=True)
         command = [executable, "-y", "-i", str(joined)]
         if manifest.get("_resolved_audio"):
-            command += ["-i", manifest["_resolved_audio"]]
-            command += ["-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
-                        "-c:a", "aac", "-shortest"]
+            command += ["-i", manifest["_resolved_audio"], "-map", "0:v:0", "-map", "1:a:0",
+                        "-c:v", "copy", "-c:a", "aac", "-shortest"]
         else:
             command += ["-map", "0:v:0", "-c:v", "copy", "-an"]
         command += ["-movflags", "+faststart", str(output_path)]
