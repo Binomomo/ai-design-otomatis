@@ -9,6 +9,7 @@ import yaml
 from aaw.content import generate_content, load_product
 from aaw.render import load_manifest, render_video
 from aaw.qa import run_qa
+from aaw.pipeline import produce_video
 from aaw.usage import TokenLedger
 from aaw.voiceover import generate_voiceover, load_script
 
@@ -53,8 +54,9 @@ def validate() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="AAW affiliate content factory")
-    parser.add_argument("command", choices=["validate", "usage", "content", "render", "qa", "voiceover"])
+    parser.add_argument("command", choices=["validate", "usage", "content", "render", "qa", "voiceover", "produce"])
     parser.add_argument("--input", help="Input JSON path")
+    parser.add_argument("--manifest", help="Render manifest JSON for produce command")
     parser.add_argument("--provider", choices=["gemini", "groq", "openrouter"], default="gemini")
     parser.add_argument("--output", help="Output JSON or MP4 path")
     parser.add_argument("--require-audio", action="store_true", help="Fail QA if audio is missing")
@@ -93,6 +95,14 @@ def main() -> None:
                                     speed=args.speed, pitch=args.pitch)
         print(json.dumps({"status": "generated", "audio": str(output),
                           "format": "wav", "engine": "local-espeak"} , indent=2))
+    elif args.command == "produce":
+        if not args.input or not args.manifest or not args.output:
+            parser.error("produce requires --input content.json --manifest render-manifest.json --output video.mp4")
+        result = produce_video(args.input, args.manifest, args.output,
+                               voice=args.voice, speed=args.speed, pitch=args.pitch)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        if result["status"] != "completed":
+            raise SystemExit(1)
     elif args.command == "content":
         if not args.input:
             parser.error("content requires --input")
