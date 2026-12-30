@@ -6,6 +6,7 @@ from pathlib import Path
 
 import yaml
 
+from aaw.content import generate_content, load_product
 from aaw.usage import TokenLedger
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,12 +30,8 @@ def validate() -> None:
     if missing:
         raise ValueError(f"Missing worker definitions: {', '.join(sorted(missing))}")
     production = pipeline.get("production", {})
-    if production.get("daily_video_target_min", 0) < 1:
-        raise ValueError("daily_video_target_min must be positive")
-    if production.get("daily_video_target_max", 0) != 5:
+    if production.get("daily_video_target_min", 0) != 5 or production.get("daily_video_target_max", 0) != 5:
         raise ValueError("This deployment is configured for exactly 5 videos/day")
-    if production.get("daily_video_target_min", 0) != 5:
-        raise ValueError("daily_video_target_min must be 5")
     video = production.get("video", {})
     if video.get("width") != 1080 or video.get("height") != 1920:
         raise ValueError("Expected vertical 1080x1920 output")
@@ -48,12 +45,15 @@ def validate() -> None:
     if any(p.get("tier") != "free" for p in budget.get("providers", []) if p.get("enabled")):
         raise ValueError("Enabled providers must be explicitly marked free")
     print(f"AAW config valid: {len(expected)} workers; niche={agents.get('niche')}; "
-          f"daily_target=5; token_limit=60000; mode=free_only")
+          "daily_target=5; token_limit=60000; mode=free_only")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="AAW maintenance commands")
-    parser.add_argument("command", choices=["validate", "usage"])
+    parser = argparse.ArgumentParser(description="AAW affiliate content factory")
+    parser.add_argument("command", choices=["validate", "usage", "content"])
+    parser.add_argument("--input", help="Path to verified product-facts JSON")
+    parser.add_argument("--provider", choices=["gemini", "groq", "openrouter"], default="gemini")
+    parser.add_argument("--output", help="Output JSON path (default: stdout)")
     args = parser.parse_args()
     if args.command == "validate":
         validate()
@@ -63,6 +63,20 @@ def main() -> None:
         ledger = TokenLedger(ROOT / budget["usage_database"],
                              budget["daily_token_limit"], budget["timezone"])
         print(json.dumps(ledger.report(), indent=2))
+    elif args.command == "content":
+        if not args.input:
+            parser.error("content requires --input")
+        config = load_yaml(ROOT / "config" / "pipeline.yaml")["production"]["ai_budget"]
+        product = load_product(args.input)
+        ledger = TokenLedger(ROOT / config["usage_database"],
+                             config["daily_token_limit"], config["timezone"])
+        result, usage = generate_content(product, args.provider, ledger)
+        payload = {"content": result, "usage": usage, "status": "qa_pending"}
+        rendered = json.dumps(payload, ensure_ascii=False, indent=2)
+        if args.output:
+            Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+        else:
+            print(rendered)
 
 
 if __name__ == "__main__":
