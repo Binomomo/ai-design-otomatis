@@ -1,0 +1,101 @@
+"""Motion-led vertical product video renderer using local FFmpeg only."""
+from __future__ import annotations
+
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+from aaw.render import load_manifest
+
+
+def render_cinematic(manifest: dict[str, Any], output: str | Path,
+                     ffmpeg_bin: str = "ffmpeg") -> Path:
+    """Render still product photos with slow camera motion and clean text cards.
+
+    Each scene gets a subtle push-in, a short fade, and an optional text overlay.
+    Assets must be user-owned or licensed. No network or paid API is used.
+    """
+    ffmpeg = shutil.which(ffmpeg_bin)
+    if not ffmpeg:
+        raise RuntimeError("FFmpeg was not found. Install FFmpeg and retry.")
+
+    output_path = Path(output).resolve()
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    work = output_path.parent / (output_path.stem + "_cinematic_tmp")
+    work.mkdir(exist_ok=True)
+    segments: list[Path] = []
+    concat_file = work / "concat.txt"
+
+    try:
+        for index, scene in enumerate(manifest["scenes"]):
+            seconds = float(scene["duration_seconds"])
+            frames = max(1, round(seconds * 30))
+            segment = work / f"scene_{index:02d}.mp4"
+            text_file = work / f"scene_{index:02d}.txt"
+            overlay = str(scene.get("text", "")).strip()
+            text_file.write_text(overlay, encoding="utf-8")
+
+            filters = [
+                "scale=1200:2134:force_original_aspect_ratio=increase",
+                "crop=1200:2134",
+                f"zoompan=z='min(zoom+0.0009,1.10)':d={frames}:s=1080x1920:fps=30",
+                "setsar=1",
+                "fade=t=in:st=0:d=0.35",
+                f"fade=t=out:st={max(0.0, seconds - 0.35):.3f}:d=0.35",
+                "format=yuv420p",
+            ]
+            if overlay:
+                filters.append(
+                    f"drawtext=textfile='{text_file.as_posix()}':"
+                    "fontcolor=white:fontsize=52:line_spacing=12:"
+                    "box=1:boxcolor=black@0.58:boxborderw=28:"
+                    "x=(w-text_w)/2:y=h*0.77"
+                )
+
+            command = [
+                ffmpeg, "-y", "-loop", "1", "-i", scene["_resolved_image"],
+                "-t", str(seconds), "-vf", ",".join(filters),
+                "-an", "-c:v", "libx264", "-preset", "veryfast",
+                "-crf", "21", "-pix_fmt", "yuv420p", str(segment),
+            ]
+            subprocess.run(command, check=True, capture_output=True, text=True)
+            segments.append(segment)
+
+        concat_file.write_text(
+            "".join(f"file '{path.as_posix()}'\\n" for path in segments),
+            encoding="utf-8",
+        )
+        joined = work / "joined.mp4"
+        subprocess.run(
+            [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i",
+             str(concat_file), "-c", "copy", str(joined)],
+            check=True, capture_output=True, text=True,
+        )
+
+        command = [ffmpeg, "-y", "-i", str(joined)]
+        if manifest.get("_resolved_audio"):
+            command += [
+                "-i", manifest["_resolved_audio"], "-map", "0:v:0", "-map", "1:a:0",
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest",
+            ]
+        else:
+            command += ["-map", "0:v:0", "-c:v", "copy", "-an"]
+        command += ["-movflags", "+faststart", str(output_path)]
+        subprocess.run(command, check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or "FFmpeg failed")[-1600:]
+        raise RuntimeError(f"Cinematic render failed: {detail}") from None
+    finally:
+        for item in work.glob("*"):
+            item.unlink(missing_ok=True)
+        work.rmdir()
+
+    return output_path
+
+
+def render_cinematic_from_file(manifest_path: str | Path,
+                               output: str | Path) -> tuple[Path, int]:
+    manifest = load_manifest(manifest_path)
+    rendered = render_cinematic(manifest, output)
+    return rendered, int(manifest["_total_duration"])
