@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import yaml
+
+from aaw.usage import TokenLedger
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -19,44 +22,47 @@ def load_yaml(path: Path) -> dict:
 def validate() -> None:
     agents = load_yaml(ROOT / "config" / "agents.yaml")
     pipeline = load_yaml(ROOT / "config" / "pipeline.yaml")
-
     workers = agents.get("workers", {})
-    expected = {
-        "research_agent",
-        "product_analyst",
-        "copywriter_agent",
-        "visual_agent",
-        "video_agent",
-        "qa_agent",
-        "publisher_agent",
-        "analytics_agent",
-    }
+    expected = {"research_agent", "product_analyst", "copywriter_agent", "visual_agent",
+                "video_agent", "qa_agent", "publisher_agent", "analytics_agent"}
     missing = expected - set(workers)
     if missing:
         raise ValueError(f"Missing worker definitions: {', '.join(sorted(missing))}")
-
     production = pipeline.get("production", {})
     if production.get("daily_video_target_min", 0) < 1:
         raise ValueError("daily_video_target_min must be positive")
-    if production.get("daily_video_target_max", 0) < production["daily_video_target_min"]:
-        raise ValueError("daily_video_target_max must be >= daily_video_target_min")
-
+    if production.get("daily_video_target_max", 0) != 5:
+        raise ValueError("This deployment is configured for exactly 5 videos/day")
+    if production.get("daily_video_target_min", 0) != 5:
+        raise ValueError("daily_video_target_min must be 5")
     video = production.get("video", {})
     if video.get("width") != 1080 or video.get("height") != 1920:
         raise ValueError("Expected vertical 1080x1920 output")
     if not {"tiktok", "shopee"}.issubset(set(production.get("platforms", []))):
         raise ValueError("Both TikTok and Shopee must be configured")
-
+    budget = production.get("ai_budget", {})
+    if budget.get("mode") != "free_only" or budget.get("daily_token_limit") != 60000:
+        raise ValueError("Expected free-only mode with a 60,000 token daily limit")
+    if budget.get("paid_api_fallback") is not False:
+        raise ValueError("Paid API fallback must remain disabled")
+    if any(p.get("tier") != "free" for p in budget.get("providers", []) if p.get("enabled")):
+        raise ValueError("Enabled providers must be explicitly marked free")
     print(f"AAW config valid: {len(expected)} workers; niche={agents.get('niche')}; "
-          f"daily_target={production['daily_video_target_min']}-{production['daily_video_target_max']}")
+          f"daily_target=5; token_limit=60000; mode=free_only")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="AAW maintenance commands")
-    parser.add_argument("command", choices=["validate"])
+    parser.add_argument("command", choices=["validate", "usage"])
     args = parser.parse_args()
     if args.command == "validate":
         validate()
+    elif args.command == "usage":
+        config = load_yaml(ROOT / "config" / "pipeline.yaml")["production"]
+        budget = config["ai_budget"]
+        ledger = TokenLedger(ROOT / budget["usage_database"],
+                             budget["daily_token_limit"], budget["timezone"])
+        print(json.dumps(ledger.report(), indent=2))
 
 
 if __name__ == "__main__":
