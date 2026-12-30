@@ -37,7 +37,7 @@ class Generation:
 def _post_json(url: str, headers: dict[str, str], payload: dict[str, Any]) -> dict:
     request = urllib.request.Request(
         url, data=json.dumps(payload).encode("utf-8"),
-        headers={**headers, "Content-Type": "application/json"}, method="POST"
+        headers={**headers, "Content-Type": "application/json", "User-Agent": "AAW-Affiliate-Workforce/0.1"}, method="POST"
     )
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
