@@ -93,3 +93,36 @@ The result includes a storyboard, voice-over, on-screen text, caption, CTA, hash
 TikTok/Shopee caption variants, and token usage. Its status is `qa_pending`, not approved
 for publishing. Check the budget with `python -m aaw.cli usage`. No provider fallback
 is attempted.
+
+
+## Local vertical video renderer
+
+The renderer uses FFmpeg installed on your own computer; it does not call a paid
+video API. Supply product photos/video stills and optional voice-over audio that
+you own or are licensed to use. The renderer creates 1080x1920 H.264 MP4 at 30 fps,
+adds each scene's supplied text overlay, and optionally muxes the supplied audio.
+It does not generate product images, voice-over, or music.
+
+Example `render-manifest.json` (asset paths are relative to this JSON file):
+
+```json
+{
+  "scenes": [
+    {"image": "assets/front.jpg", "duration_seconds": 8, "text": "Tampilan depan"},
+    {"image": "assets/detail.jpg", "duration_seconds": 8, "text": "Detail produk"},
+    {"image": "assets/strap.jpg", "duration_seconds": 8, "text": "Tali selempang"}
+  ],
+  "audio": "assets/voiceover.mp3"
+}
+```
+
+Render locally:
+
+```bash
+python -m aaw.cli render --input render-manifest.json --output output.mp4
+```
+
+Install FFmpeg first and ensure the `ffmpeg` executable is on PATH. The renderer
+requires a total scene duration of 15-30 seconds and checks that referenced files
+exist. It does not perform the full visual/legal QA review; inspect the resulting
+video before uploading. Use only licensed images and audio.
