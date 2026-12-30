@@ -126,3 +126,18 @@ Install FFmpeg first and ensure the `ffmpeg` executable is on PATH. The renderer
 requires a total scene duration of 15-30 seconds and checks that referenced files
 exist. It does not perform the full visual/legal QA review; inspect the resulting
 video before uploading. Use only licensed images and audio.
+
+## Automated technical video QA
+
+Run local FFprobe checks after rendering (no AI/API call or token use):
+
+```bash
+python -m aaw.cli qa --input output.mp4
+# Require a voice-over/audio stream:
+python -m aaw.cli qa --input output.mp4 --require-audio
+```
+
+QA checks file readability, 15-30 second duration, 1080x1920 resolution, H.264,
+30 fps, and optionally an audio stream. A failed report exits with a non-zero code.
+A passed report still sets `human_review_required=true`: this is technical validation,
+not semantic, visual, copyright, product-claim, or platform-policy approval.
