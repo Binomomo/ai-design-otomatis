@@ -7,6 +7,7 @@ from pathlib import Path
 import yaml
 
 from aaw.content import generate_content, load_product
+from aaw.cinematic import render_cinematic_from_file
 from aaw.render import load_manifest, render_video
 from aaw.qa import run_qa
 from aaw.pipeline import produce_video
@@ -54,7 +55,7 @@ def validate() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="AAW affiliate content factory")
-    parser.add_argument("command", choices=["validate", "usage", "content", "render", "qa", "voiceover", "produce"])
+    parser.add_argument("command", choices=["validate", "usage", "content", "render", "cinematic", "qa", "voiceover", "produce"])
     parser.add_argument("--input", help="Input JSON path")
     parser.add_argument("--manifest", help="Render manifest JSON for produce command")
     parser.add_argument("--provider", choices=["gemini", "groq", "openrouter"], default="gemini")
