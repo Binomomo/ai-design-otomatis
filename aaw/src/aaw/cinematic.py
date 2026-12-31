@@ -10,7 +10,8 @@ from aaw.render import load_manifest
 
 
 def render_cinematic(manifest: dict[str, Any], output: str | Path,
-                     ffmpeg_bin: str = "ffmpeg") -> Path:
+                     ffmpeg_bin: str = "ffmpeg",
+                     smoke_test: bool = False) -> Path:
     """Render still product photos with slow camera motion and clean text cards.
 
     Assets must be user-owned or licensed. No network or paid API is used.
@@ -34,10 +35,11 @@ def render_cinematic(manifest: dict[str, Any], output: str | Path,
             overlay = str(scene.get("text", "")).strip()
             text_file.write_text(overlay, encoding="utf-8")
 
+            width, height, fps = (180, 320, 1) if smoke_test else (720, 1280, 24)
             filters = [
-                "scale=720:1280:force_original_aspect_ratio=increase",
-                "crop=720:1280",
-                "fps=24",
+                f"scale={width}:{height}:force_original_aspect_ratio=increase",
+                f"crop={width}:{height}",
+                f"fps={fps}",
                 "setsar=1",
                 "fade=t=in:st=0:d=0.25",
                 f"fade=t=out:st={max(0.0, seconds - 0.25):.3f}:d=0.25",
@@ -52,10 +54,11 @@ def render_cinematic(manifest: dict[str, Any], output: str | Path,
                 )
 
             command = [
-                ffmpeg, "-y", "-loop", "1", "-framerate", "24", "-i", scene["_resolved_image"],
+                ffmpeg, "-y", "-loop", "1", "-framerate", str(fps), "-i", scene["_resolved_image"],
                 "-t", str(seconds), "-vf", ",".join(filters),
                 "-an", "-c:v", "libx264", "-preset", "ultrafast",
-                "-threads", "2", "-crf", "23", "-pix_fmt", "yuv420p", str(segment),
+                "-threads", "2", "-crf", "30" if smoke_test else "23",
+                "-pix_fmt", "yuv420p", str(segment),
             ]
             subprocess.run(command, check=True, capture_output=True, text=True, timeout=180)
             segments.append(segment)
@@ -97,7 +100,8 @@ def render_cinematic(manifest: dict[str, Any], output: str | Path,
 
 
 def render_cinematic_from_file(manifest_path: str | Path,
-                               output: str | Path) -> tuple[Path, int]:
+                               output: str | Path,
+                               smoke_test: bool = False) -> tuple[Path, int]:
     manifest = load_manifest(manifest_path)
-    rendered = render_cinematic(manifest, output)
+    rendered = render_cinematic(manifest, output, smoke_test=smoke_test)
     return rendered, int(manifest["_total_duration"])
