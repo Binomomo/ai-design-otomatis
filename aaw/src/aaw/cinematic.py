@@ -13,7 +13,6 @@ def render_cinematic(manifest: dict[str, Any], output: str | Path,
                      ffmpeg_bin: str = "ffmpeg") -> Path:
     """Render still product photos with slow camera motion and clean text cards.
 
-    Each scene gets a subtle push-in, a short fade, and an optional text overlay.
     Assets must be user-owned or licensed. No network or paid API is used.
     """
     ffmpeg = shutil.which(ffmpeg_bin)
@@ -30,40 +29,39 @@ def render_cinematic(manifest: dict[str, Any], output: str | Path,
     try:
         for index, scene in enumerate(manifest["scenes"]):
             seconds = float(scene["duration_seconds"])
-            frames = max(1, round(seconds * 30))
             segment = work / f"scene_{index:02d}.mp4"
             text_file = work / f"scene_{index:02d}.txt"
             overlay = str(scene.get("text", "")).strip()
             text_file.write_text(overlay, encoding="utf-8")
 
             filters = [
-                "scale=1200:2134:force_original_aspect_ratio=increase",
-                "crop=1200:2134",
-                "zoompan=z='min(1+on*0.0002,1.10)':d=1:s=1080x1920:fps=30",
+                "scale=800:1422:force_original_aspect_ratio=increase",
+                "crop=800:1422",
+                "zoompan=z='min(1+on*0.0002,1.10)':d=1:s=720x1280:fps=24",
                 "setsar=1",
-                "fade=t=in:st=0:d=0.35",
-                f"fade=t=out:st={max(0.0, seconds - 0.35):.3f}:d=0.35",
+                "fade=t=in:st=0:d=0.25",
+                f"fade=t=out:st={max(0.0, seconds - 0.25):.3f}:d=0.25",
                 "format=yuv420p",
             ]
             if overlay:
                 filters.append(
                     f"drawtext=textfile='{text_file.as_posix()}':"
-                    "fontcolor=white:fontsize=52:line_spacing=12:"
-                    "box=1:boxcolor=black@0.58:boxborderw=28:"
+                    "fontcolor=white:fontsize=40:line_spacing=10:"
+                    "box=1:boxcolor=black@0.58:boxborderw=22:"
                     "x=(w-text_w)/2:y=h*0.77"
                 )
 
             command = [
-                ffmpeg, "-y", "-loop", "1", "-framerate", "30", "-i", scene["_resolved_image"],
+                ffmpeg, "-y", "-loop", "1", "-framerate", "24", "-i", scene["_resolved_image"],
                 "-t", str(seconds), "-vf", ",".join(filters),
-                "-an", "-c:v", "libx264", "-preset", "veryfast",
-                "-crf", "21", "-pix_fmt", "yuv420p", str(segment),
+                "-an", "-c:v", "libx264", "-preset", "ultrafast",
+                "-threads", "2", "-crf", "23", "-pix_fmt", "yuv420p", str(segment),
             ]
             subprocess.run(command, check=True, capture_output=True, text=True, timeout=180)
             segments.append(segment)
 
         concat_file.write_text(
-            "".join(f"file '{path.as_posix()}'\n" for path in segments),
+            "".join(f"file '{path.as_posix()}'\\n" for path in segments),
             encoding="utf-8",
         )
         joined = work / "joined.mp4"
@@ -82,7 +80,11 @@ def render_cinematic(manifest: dict[str, Any], output: str | Path,
         else:
             command += ["-map", "0:v:0", "-c:v", "copy", "-an"]
         command += ["-movflags", "+faststart", str(output_path)]
-        subprocess.run(command, check=True, capture_output=True, text=True)
+        subprocess.run(command, check=True, capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            f"Cinematic render exceeded its {exc.timeout}-second safety limit."
+        ) from None
     except subprocess.CalledProcessError as exc:
         detail = (exc.stderr or "FFmpeg failed")[-1600:]
         raise RuntimeError(f"Cinematic render failed: {detail}") from None
