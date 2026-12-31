@@ -26,7 +26,8 @@ def inspect_video(path: str | Path, ffprobe_bin: str = "ffprobe") -> dict[str, A
         raise ValueError("FFprobe returned invalid JSON.") from None
 
 
-def validate_probe(data: dict[str, Any], require_audio: bool = False) -> dict[str, Any]:
+def validate_probe(data: dict[str, Any], require_audio: bool = False,
+                   smoke_test: bool = False) -> dict[str, Any]:
     streams = data.get("streams", [])
     video = next((s for s in streams if s.get("codec_type") == "video"), None)
     audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
@@ -43,16 +44,18 @@ def validate_probe(data: dict[str, Any], require_audio: bool = False) -> dict[st
     if video:
         if video.get("codec_name") != "h264":
             errors.append("video codec must be H.264")
-        if video.get("width") != 1080 or video.get("height") != 1920:
-            errors.append("resolution must be 1080x1920")
+        expected_size = (180, 320) if smoke_test else (1080, 1920)
+        if (video.get("width"), video.get("height")) != expected_size:
+            errors.append(f"resolution must be {expected_size[0]}x{expected_size[1]}")
         rate = video.get("avg_frame_rate", "0/1")
         try:
             numerator, denominator = rate.split("/", 1)
             fps = float(numerator) / float(denominator)
         except (ValueError, ZeroDivisionError, AttributeError):
             fps = 0.0
-        if abs(fps - 30.0) > 0.05:
-            errors.append("frame rate must be 30 fps")
+        expected_fps = 1.0 if smoke_test else 30.0
+        if abs(fps - expected_fps) > 0.05:
+            errors.append(f"frame rate must be {expected_fps:g} fps")
     if require_audio and audio is None:
         errors.append("audio stream is required but missing")
     return {
@@ -68,7 +71,9 @@ def validate_probe(data: dict[str, Any], require_audio: bool = False) -> dict[st
 
 
 def run_qa(path: str | Path, require_audio: bool = False,
-           ffprobe_bin: str = "ffprobe") -> dict[str, Any]:
-    report = validate_probe(inspect_video(path, ffprobe_bin), require_audio)
+           ffprobe_bin: str = "ffprobe",
+           smoke_test: bool = False) -> dict[str, Any]:
+    report = validate_probe(inspect_video(path, ffprobe_bin), require_audio,
+                            smoke_test=smoke_test)
     report["video"] = str(Path(path).resolve())
     return report
