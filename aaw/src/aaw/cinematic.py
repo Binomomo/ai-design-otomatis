@@ -35,7 +35,7 @@ def render_cinematic(manifest: dict[str, Any], output: str | Path,
             overlay = str(scene.get("text", "")).strip()
             text_file.write_text(overlay, encoding="utf-8")
 
-            width, height, fps = (180, 320, 1) if smoke_test else (720, 1280, 24)
+            width, height, fps = (180, 320, 1) if smoke_test else (1080, 1920, 30)
             filters = [
                 f"scale={width}:{height}:force_original_aspect_ratio=increase",
                 f"crop={width}:{height}",
