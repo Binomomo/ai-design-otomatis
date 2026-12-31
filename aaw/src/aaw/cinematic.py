@@ -35,9 +35,9 @@ def render_cinematic(manifest: dict[str, Any], output: str | Path,
             text_file.write_text(overlay, encoding="utf-8")
 
             filters = [
-                "scale=800:1422:force_original_aspect_ratio=increase",
-                "crop=800:1422",
-                "zoompan=z='min(1+on*0.0002,1.10)':d=1:s=720x1280:fps=24",
+                "scale=720:1280:force_original_aspect_ratio=increase",
+                "crop=720:1280",
+                "fps=24",
                 "setsar=1",
                 "fade=t=in:st=0:d=0.25",
                 f"fade=t=out:st={max(0.0, seconds - 0.25):.3f}:d=0.25",
