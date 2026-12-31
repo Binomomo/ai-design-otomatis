@@ -1,0 +1,72 @@
+{
+  "hook": "Cari kaos pria dengan tampilan santai? Cek detail CLS Surfing ini.",
+  "duration_seconds": 20,
+  "scenes": [
+    {
+      "duration_seconds": 5,
+      "visual": "Tampilkan foto produk tampak depan secara penuh. Beri gerakan zoom perlahan, jangan menambahkan detail yang tidak terlihat.",
+      "voiceover": "Lagi cari kaos pria buat gaya santai? Kenalan dengan kaos CLS Surfing.",
+      "on_screen_text": "CLS SURFING\nKaos pria",
+      "fact_refs": [
+        "Pilihan ukuran yang terlihat pada informasi produk: L dan XL."
+      ]
+    },
+    {
+      "duration_seconds": 5,
+      "visual": "Close-up foto bahan dan permukaan sablon asli. Jika foto detail tidak tersedia, gunakan crop dari foto produk yang diberikan.",
+      "voiceover": "Di informasi produknya, bahan tercantum cotton combed 24s dengan sablon plastisol.",
+      "on_screen_text": "Cotton combed 24s\nSablon plastisol",
+      "fact_refs": [
+        "Bahan cotton combed 24s.",
+        "Menggunakan sablon plastisol."
+      ]
+    },
+    {
+      "duration_seconds": 5,
+      "visual": "Tampilkan kartu ukuran sederhana di atas foto produk, dengan angka ukuran yang mudah dibaca.",
+      "voiceover": "Ukuran L memiliki lebar 51 dan panjang 72 sentimeter. Ukuran XL, lebar 53 dan panjang 74 sentimeter.",
+      "on_screen_text": "L: 51 × 72 cm\nXL: 53 × 74 cm",
+      "fact_refs": [
+        "Ukuran L: lebar 51 cm, panjang 72 cm, lingkar dada 102 cm.",
+        "Ukuran XL: lebar 53 cm, panjang 74 cm, lingkar dada 106 cm."
+      ]
+    },
+    {
+      "duration_seconds": 5,
+      "visual": "Tampilkan kembali foto produk dan kartu CTA. Tambahkan penekanan bahwa ukuran bisa memiliki toleransi.",
+      "voiceover": "Ada toleransi ukuran sekitar satu sampai dua sentimeter. Cek detail dan pilih ukuran yang pas lewat tautan produk.",
+      "on_screen_text": "Cek detail & ukuran\nLihat produk di tautan",
+      "fact_refs": [
+        "Toleransi ukuran sekitar 1–2 cm."
+      ]
+    }
+  ],
+  "voiceover": "Lagi cari kaos pria buat gaya santai? Kenalan dengan kaos CLS Surfing. Di informasi produknya, bahan tercantum cotton combed 24s dengan sablon plastisol. Ukuran L memiliki lebar 51 dan panjang 72 sentimeter. Ukuran XL, lebar 53 dan panjang 74 sentimeter. Ada toleransi ukuran sekitar satu sampai dua sentimeter. Cek detail dan pilih ukuran yang pas lewat tautan produk.",
+  "on_screen_text": [
+    "CLS SURFING — Kaos pria",
+    "Cotton combed 24s",
+    "Sablon plastisol",
+    "L: 51 × 72 cm | XL: 53 × 74 cm",
+    "Cek detail & ukuran"
+  ],
+  "caption": "Lagi cari kaos pria? Cek detail bahan, sablon, dan ukuran CLS Surfing sebelum pilih. Ukuran bisa memiliki toleransi sekitar 1–2 cm. Cek informasi terbaru di tautan produk. #affiliate",
+  "cta": "Cek detail produk dan ukuran melalui tautan.",
+  "hashtags": [
+    "#kaospria",
+    "#kaosdistro",
+    "#fashionpria",
+    "#outfitpria",
+    "#tiktokaffiliate"
+  ],
+  "platform_variants": {
+    "tiktok": {
+      "caption": "Detail kaos CLS Surfing: cotton combed 24s, sablon plastisol, pilihan ukuran L dan XL. Cek ukuran dan info terbaru di tautan produk. #affiliate"
+    },
+    "shopee": {
+      "caption": "Kaos CLS Surfing pria. Cek detail bahan cotton combed 24s, sablon plastisol, serta panduan ukuran L dan XL pada halaman produk. #affiliate"
+    }
+  },
+  "status": "qa_pending",
+  "human_review_required": true,
+  "production_notes": "Naskah ini disusun dari fakta produk yang diberikan pengguna. Gunakan hanya foto produk asli yang diizinkan untuk promosi. Periksa kembali detail listing, visual, keterbacaan ukuran, dan pengungkapan affiliate sebelum unggah."
+}
