@@ -55,7 +55,7 @@ jobs:
           )
           Path("smoke-manifest.json").write_text(json.dumps({
               "scenes": [
-                  {"image": "smoke-product.ppm", "duration_seconds": 1,
+                  {"image": "smoke-product.ppm", "duration_seconds": 15,
                    "text": "AAW CINEMATIC TEST"}
               ]
           }), encoding="utf-8")
