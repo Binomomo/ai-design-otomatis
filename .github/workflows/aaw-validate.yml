@@ -51,7 +51,7 @@ jobs:
           width, height = 320, 480
           pixels = bytes([235, 235, 235]) * (width * height)
           Path("smoke-product.ppm").write_bytes(
-              f"P6\\n{width} {height}\\n255\\n".encode("ascii") + pixels
+              f"P6\n{width} {height}\n255\n".encode("ascii") + pixels
           )
           Path("smoke-manifest.json").write_text(json.dumps({
               "scenes": [
