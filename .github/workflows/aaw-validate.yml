@@ -60,5 +60,5 @@ jobs:
               ]
           }), encoding="utf-8")
           PY
-          aaw cinematic --input smoke-manifest.json --output smoke-video.mp4
-          aaw qa --input smoke-video.mp4
+          aaw cinematic --smoke-test --input smoke-manifest.json --output smoke-video.mp4
+          aaw qa --smoke-test --input smoke-video.mp4
