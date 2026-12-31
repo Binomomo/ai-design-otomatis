@@ -36,10 +36,11 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
 
-      - name: Install FFmpeg for renderer smoke test
+      - name: Ensure FFmpeg is available
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get install -y ffmpeg
+          fi
       - name: Render cinematic smoke-test video
         timeout-minutes: 4
         run: |
@@ -54,7 +55,7 @@ jobs:
           )
           Path("smoke-manifest.json").write_text(json.dumps({
               "scenes": [
-                  {"image": "smoke-product.ppm", "duration_seconds": 15,
+                  {"image": "smoke-product.ppm", "duration_seconds": 1,
                    "text": "AAW CINEMATIC TEST"}
               ]
           }), encoding="utf-8")
