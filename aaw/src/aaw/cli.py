@@ -61,6 +61,8 @@ def main() -> None:
     parser.add_argument("--provider", choices=["gemini", "groq", "openrouter"], default="gemini")
     parser.add_argument("--output", help="Output JSON or MP4 path")
     parser.add_argument("--require-audio", action="store_true", help="Fail QA if audio is missing")
+    parser.add_argument("--smoke-test", action="store_true",
+                        help="Use lightweight CI-only render and QA profile")
     parser.add_argument("--voice", default="id", help="eSpeak voice identifier (default: id)")
     parser.add_argument("--speed", type=int, default=165, help="Voice speed in words per minute")
     parser.add_argument("--pitch", type=int, default=50, help="Voice pitch from 0 to 99")
@@ -84,14 +86,16 @@ def main() -> None:
     elif args.command == "cinematic":
         if not args.input or not args.output:
             parser.error("cinematic requires --input render-manifest.json and --output video.mp4")
-        output, duration = render_cinematic_from_file(args.input, args.output)
+        output, duration = render_cinematic_from_file(
+            args.input, args.output, smoke_test=args.smoke_test)
         print(json.dumps({"status": "rendered", "video": str(output),
                           "duration_seconds": duration, "resolution": "1080x1920",
                           "renderer": "cinematic"}, indent=2))
     elif args.command == "qa":
         if not args.input:
             parser.error("qa requires --input video.mp4")
-        report = run_qa(args.input, require_audio=args.require_audio)
+        report = run_qa(args.input, require_audio=args.require_audio,
+                        smoke_test=args.smoke_test)
         print(json.dumps(report, indent=2))
         if report["status"] != "passed":
             raise SystemExit(1)
