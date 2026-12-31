@@ -39,7 +39,7 @@ def render_cinematic(manifest: dict[str, Any], output: str | Path,
             filters = [
                 "scale=1200:2134:force_original_aspect_ratio=increase",
                 "crop=1200:2134",
-                f"zoompan=z='min(zoom+0.0009,1.10)':d={frames}:s=1080x1920:fps=30",
+                "zoompan=z='min(1+on*0.0002,1.10)':d=1:s=1080x1920:fps=30",
                 "setsar=1",
                 "fade=t=in:st=0:d=0.35",
                 f"fade=t=out:st={max(0.0, seconds - 0.35):.3f}:d=0.35",
@@ -54,12 +54,12 @@ def render_cinematic(manifest: dict[str, Any], output: str | Path,
                 )
 
             command = [
-                ffmpeg, "-y", "-loop", "1", "-i", scene["_resolved_image"],
+                ffmpeg, "-y", "-loop", "1", "-framerate", "30", "-i", scene["_resolved_image"],
                 "-t", str(seconds), "-vf", ",".join(filters),
                 "-an", "-c:v", "libx264", "-preset", "veryfast",
                 "-crf", "21", "-pix_fmt", "yuv420p", str(segment),
             ]
-            subprocess.run(command, check=True, capture_output=True, text=True)
+            subprocess.run(command, check=True, capture_output=True, text=True, timeout=180)
             segments.append(segment)
 
         concat_file.write_text(
@@ -70,7 +70,7 @@ def render_cinematic(manifest: dict[str, Any], output: str | Path,
         subprocess.run(
             [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i",
              str(concat_file), "-c", "copy", str(joined)],
-            check=True, capture_output=True, text=True,
+            check=True, capture_output=True, text=True, timeout=60,
         )
 
         command = [ffmpeg, "-y", "-i", str(joined)]
