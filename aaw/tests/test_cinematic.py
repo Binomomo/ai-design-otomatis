@@ -29,7 +29,8 @@ def test_cinematic_renderer_uses_motion_and_builds_concat(tmp_path, monkeypatch)
 
     assert result == output.resolve()
     assert len(commands) == 3
-    assert any("zoompan=" in str(arg) for arg in commands[0])
+    assert any("scale=720:1280" in str(arg) for arg in commands[0])
+    assert any("fps=24" in str(arg) for arg in commands[0])
     assert any("fade=t=in" in str(arg) for arg in commands[0])
     concat = tmp_path / "final_cinematic_tmp" / "concat.txt"
     # Temporary directory is removed after successful rendering.
